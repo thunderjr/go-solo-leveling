@@ -3,17 +3,18 @@ package main
 import (
 	"fmt"
 	"math"
+	"os"
 	"strings"
 	"sync"
 	"time"
 )
 
-const URL = "https://ww7.jujmanga.com/"
+const URL = "https://sololevel.online"
 
 func main() {
 	wg := &sync.WaitGroup{}
 
-	fileChan := make(chan *File)
+	fileChan := make(chan *File, 10)
 	errChan := make(chan error)
 
 	defer close(fileChan)
@@ -27,7 +28,7 @@ func main() {
 		return
 	}
 
-	chapterLinks := queryAll(homeNode, "#ceo_latest_comics_widget-3 > ul > li > a")
+	chapterLinks := queryAll(homeNode, "#ceo_latest_comics_widget-4 > div.widget-content > ul > li a")
 	if len(chapterLinks) == 0 {
 		errChan <- fmt.Errorf("no chapter links found")
 		return
@@ -52,6 +53,20 @@ func main() {
 	}
 
 	wg.Wait()
+
+	entries, err := os.ReadDir("./output")
+	if err != nil {
+		panic("could not read output folder")
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			outputToScrollableHTML(entry.Name())
+			if err := os.RemoveAll("./output/" + entry.Name()); err != nil {
+				panic(fmt.Errorf("could not delete original chapter folder: %w", err))
+			}
+		}
+	}
 }
 
 func handleErrors(errChan <-chan error) {

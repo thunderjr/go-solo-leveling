@@ -15,7 +15,17 @@ func handleChapterPage(prefix, url string, errChan chan<- error, fileChan chan *
 		return
 	}
 
-	imgs := queryAll(mainNode, "main > article > div > div > p img")
+	imgs := queryAll(mainNode, ".page-break img")
+
+	if len(imgs) == 0 {
+		imgs = queryAll(mainNode, "#vungdoc img")
+	}
+
+	if len(imgs) == 0 {
+		imgs = queryAll(mainNode, ".entry-content > p img")
+	}
+
+	fmt.Println(len(imgs))
 
 	for pageNum, page := range imgs {
 		for _, attr := range page.Attr {

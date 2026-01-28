@@ -16,9 +16,13 @@ type File struct {
 }
 
 func handleFiles(fileChan <-chan *File, errChan chan<- error, wg *sync.WaitGroup) {
-	for file := range fileChan {
-		wg.Add(1)
-		go downloadFile(file, errChan, wg)
+	for i := 0; i < 5; i++ {
+		go func() {
+			for file := range fileChan {
+				wg.Add(1)
+				downloadFile(file, errChan, wg)
+			}
+		}()
 	}
 }
 
@@ -57,12 +61,13 @@ func download(url string, filename string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create file: %w", err)
 	}
-	defer out.Close()
 
 	_, err = io.Copy(out, resp.Body)
 	if err != nil {
 		return fmt.Errorf("failed to copy file contents: %w", err)
 	}
+
+	out.Close()
 
 	return nil
 }
